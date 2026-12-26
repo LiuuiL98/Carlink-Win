@@ -1,0 +1,61 @@
+name: Windows build
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pyinstaller==6.15.0
+
+      - name: Run unit tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -v
+
+      - name: Run application self-test
+        env:
+          PYTHONPATH: src
+        run: python -m open_carlink_pc --self-test
+
+      - name: Build Windows executable
+        env:
+          PYTHONPATH: src
+        run: python -m PyInstaller --noconfirm --clean --distpath dist/v0.6.0 OpenCarLinkPC.spec
+
+      - name: Verify packaged executable
+        shell: pwsh
+        run: |
+          $exe = "dist/v0.6.0/OpenCarLinkPC/OpenCarLinkPC.exe"
+          if (-not (Test-Path $exe)) { throw "Missing packaged executable: $exe" }
+          Get-Item $exe | Format-List FullName,Length,LastWriteTime
+
+      - name: Upload Windows x64 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCarLinkPC-Windows-x64
+          path: dist/v0.6.0/OpenCarLinkPC/
+          if-no-files-found: error
+          retention-days: 30
