@@ -48,7 +48,7 @@ jobs:
       - name: Verify packaged executable
         shell: pwsh
         run: |
-          $exe = "dist/v0.6.0/OpenCarLinkPC/OpenCarLinkPC.exe"
+          $exe = "dist/v0.6.0/OpenCarLinkPC.exe"
           if (-not (Test-Path $exe)) { throw "Missing packaged executable: $exe" }
           Get-Item $exe | Format-List FullName,Length,LastWriteTime
 
@@ -56,6 +56,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OpenCarLinkPC-Windows-x64
-          path: dist/v0.6.0/OpenCarLinkPC/
+          path: dist/v0.6.0/OpenCarLinkPC.exe
           if-no-files-found: error
           retention-days: 30
